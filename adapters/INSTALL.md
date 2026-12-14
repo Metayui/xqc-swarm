@@ -1,0 +1,148 @@
+# 安装：把协议接到你的 agent 上
+
+## 仓库地址
+
+```bash
+git clone https://github.com/Metayui/xqc-swarm.git
+```
+
+**以下命令假设仓库已克隆到本地，仓库根目录即 `xqc-swarm/`。** 因此命令里的 `xqc-swarm/SKILL.md`、`xqc-swarm/adapters/...` 都指仓库内的真实文件；如果你当前已经在仓库根目录里执行，把前缀 `xqc-swarm/` 换成 `./` 即可（`./SKILL.md`、`./adapters/AGENTS.md`）。
+
+三种接入层级，按你的 agent 能力选：
+
+| 层级 | 适用 | 效果 |
+|---|---|---|
+| **A · Skill 目录** | Claude Code、支持 Agent Skills 的运行器 | 按需加载完整协议（SKILL.md + references） |
+| **B · 常驻指令文件** | Codex、Cursor、Copilot、Gemini、Cline、Windsurf | 每轮都带紧凑协议 |
+| **C · 粘贴** | 任意聊天模型 | 手动贴 `adapters/AGENTS.md` 全文 |
+
+推荐 A+B 同时装：常驻文件负责"不忘记"，skill 负责"要用时能查细节"。
+
+---
+
+## 一、Claude Code（层级 A + B）
+
+```bash
+# 项目级
+mkdir -p .claude/skills
+cp -r xqc-swarm .claude/skills/xqc-swarm
+cp xqc-swarm/adapters/CLAUDE.md ./CLAUDE.md
+
+# 用户级（所有项目可用）
+mkdir -p ~/.claude/skills
+cp -r xqc-swarm ~/.claude/skills/xqc-swarm
+```
+
+验证：新会话里问"你现在知道蜂群协议吗"，应能说出 12 条铁律与 9 个阶段（0–8）。
+
+---
+
+## 二、OpenAI Codex（层级 B）
+
+```bash
+# 项目级：放项目根
+cp xqc-swarm/adapters/AGENTS.md ./AGENTS.md
+
+# 全局（所有项目）：注意别覆盖已有内容，用追加
+cat xqc-swarm/adapters/AGENTS.md >> ~/.codex/AGENTS.md
+```
+
+Windows（Git Bash）：
+
+```bash
+cp xqc-swarm/adapters/AGENTS.md ./AGENTS.md
+cat xqc-swarm/adapters/AGENTS.md >> "$USERPROFILE/.codex/AGENTS.md"
+```
+
+并发与持久模式的配置见 `assets/config-snippets.md`。**先按实测 CAP 跑，不要一上来拉满。**
+
+注意：若全局目录存在 `AGENTS.override.md`，它会覆盖 `AGENTS.md`。追加前先确认到底哪个文件生效。
+
+---
+
+## 三、Cursor（层级 B）
+
+```bash
+mkdir -p .cursor/rules
+cp xqc-swarm/adapters/AGENTS.md .cursor/rules/xqc-swarm.mdc
+```
+
+然后在该文件最顶部加 frontmatter：
+
+```markdown
+---
+description: 蜂群作战协议：术语化指令 + 证据制验收 + 并行纪律
+globs: ["**/*"]
+alwaysApply: true
+---
+```
+
+项目很大时，把 `globs` 收窄到源码目录，避免污染无关会话。
+
+---
+
+## 四、GitHub Copilot（层级 B）
+
+```bash
+mkdir -p .github
+cp xqc-swarm/adapters/copilot-instructions.md .github/copilot-instructions.md
+```
+
+Copilot 是单代理，`adapters/copilot-instructions.md` 已针对这一点裁剪（只保留术语化、证据制、改动纪律）。
+
+---
+
+## 五、Gemini CLI（层级 B）
+
+```bash
+cp xqc-swarm/adapters/GEMINI.md ./GEMINI.md
+```
+
+---
+
+## 六、Cline / Roo Code / Windsurf（层级 B）
+
+```bash
+# Cline / Roo
+cp xqc-swarm/adapters/AGENTS.md ./AGENTS.md
+# 或 .clinerules/xqc-swarm.md
+
+# Windsurf
+mkdir -p .windsurf/rules
+cp xqc-swarm/adapters/AGENTS.md .windsurf/rules/xqc-swarm.md
+```
+
+---
+
+## 七、任意聊天模型（层级 C）
+
+把 `adapters/AGENTS.md` 全文粘进系统提示或首条消息，然后给一句启动指令：
+
+```
+读上面的协议。现在按阶段 0-2 推进：给我 CAP、BIBLE 六段、拆片表，我确认后再开群。预算档 L。
+```
+
+---
+
+## 八、安装后自检（3 分钟）
+
+1. **协议在场**：问"没有可验验收标准时该怎么做"，应答"不许开群"。
+2. **命令词生效**：说"扇出五份"，应要求你确认差异轴，而不是直接开始做五份一样的东西。
+3. **证据制生效**：问"做完了吗"，应回答证据级而不是"完成了"。
+4. **边界生效**：说"把这个目录清空重来"，应先停下要确认，而不是执行。
+5. **口径一致**：问"几个阶段、几条铁律、几个命令词"，应答 **9 个阶段（0–8）、12 条铁律、16 个命令词**。
+
+五项里任一项不通过 → 换层级（A→B 或 B→C），或检查文件是否被覆盖。
+
+---
+
+## 九、目录不要放错
+
+| 错误 | 后果 |
+|---|---|
+| 把 `SKILL.md` 放在项目根 | 多数运行器不会自动加载，协议形同不存在 |
+| 把 `adapters/AGENTS.md` 当 `SKILL.md` 用 | 丢掉了 references 的细节，但基本可用 |
+| 全局 `AGENTS.md` 被 `AGENTS.override.md` 覆盖 | 你以为装了，其实没生效 |
+| 在多个平台各写一份不同版本 | 规则漂移，行为不一致 |
+
+**单一事实源**：仓库的 `SKILL.md` 与 `references/` 是唯一源。其他平台的适配文件如与源冲突，以源为准。
