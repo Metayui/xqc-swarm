@@ -1,13 +1,14 @@
-# 02 · 20 万行导出接口：一个后端功能的完整一轮
+# 02 · 20 万行导出接口：一个后端功能的一轮（示例推演）
 
-> 前提：一个已有订单系统的后端（Node + PostgreSQL + 现有 CSV 导出），要给运营加一个 xlsx 导出。
-> 20 万行、10 秒、512MB 内存。下面按阶段 0–8 走，贴落盘片段。分支 `feat/export-xlsx`。
+> **本文是合成的推演示例**，不是真实项目的运行记录。人名、项目名、数字、分支名、commit hash 均为示意，`<基线 commit>` 之类占位符表示"换成你自己的"。抄结构，不要抄数字。
+> 前提（示意）：一个已有订单系统的后端（Node + PostgreSQL + 现有 CSV 导出），要给运营加一个 xlsx 导出。
+> 目标：20 万行、10 秒、512MB 内存。下面按 9 个阶段（0–8）走，贴的是"这一段落盘后长什么样"的片段。分支 `feat/export-xlsx`。
 
-## 时间与资源
+## 时序与资源
 
 | 项 | 值 |
 |---|---|
-| 窗口 | 10:00 – 16:30（6.5 小时，含 1 小时等 CI） |
+| 窗口 | 第 0 小时 – 第 6.5 小时（含约 1 小时等 CI） |
 | 档位 | L |
 | 实测 CAP | 10（翻倍压测：8 ✓ / 16 ✗ 队列积压 → 回退 10） |
 | 本轮开群 | 10（Boss 1 + 组长 2 + 工人 5 + 反例猎手 1 + 证据官 1） |
@@ -16,7 +17,7 @@
 ## 阶段 0 · 装弹 → `.swarm/capacity.md`
 
 ```markdown
-# capacity.md — 2026-12-15 10:00
+# capacity.md — 轮次 1
 
 CAP：10
 档位：L
@@ -72,7 +73,7 @@ A4 失败重试与双点按钮不产生重复文件（L2，日志 + 文件列表
 不许改 `src/auth/` 下鉴权中间件的对外行为（只允许新增 guard 文件）；不许碰生产库、生产配置、密钥；不许发版
 
 ## 6. 基线
-当前 commit：9f8e7d6（CSV 导出可用，xlsx 未开始）
+当前 commit：<基线 commit>（CSV 导出可用，xlsx 未开始）
 已完成：job 表、队列、CSV 全量导出（无流式，内存 1.9GB，属已知问题）
 下一步：流式 xlsx + 游标查询
 ```
@@ -87,8 +88,8 @@ A4 失败重试与双点按钮不产生重复文件（L2，日志 + 文件列表
 | T3 | migrations/0042_export_job.sql | mechanic | — | 迁移 up/down 各 1 次干净 | **串行** | 1 |
 | T4 | src/auth/export-guard.ts | mechanic | T3 | 越权用户 403，正常用户 200 | **串行** | 1 |
 | T5 | web/export-button.tsx | mechanic | — | 三档屏宽截图 + 双点不重复提交 | B | 1 |
-| T6 | bench/export-200k.ts | profiler | T1 | 同场景可复现 p50/p99 | B | 1 |
-| T7 | tests/export.prop.spec.ts | prover | T1,T2 | INV-1/2 各 1 条 property | C | 1 |
+| T6 | bench/export-200k.ts | profiler | T1 | 同场景可复现 p50/p99 | A | 1 |
+| T7 | tests/export.prop.spec.ts | prover | T1,T2 | INV-1/2 各 1 条 property | —（证据官直挂 Boss） | 1 |
 | T8 | proof/attack-export.md | adversary | T1,T2,T3 | 破坏步骤可复现或"未破" | — | 1 |
 | T9 | src/export/index.ts（合并） | Boss | 全部 | A1–A4 全绿 | **串行** | 1 |
 ```
@@ -97,35 +98,37 @@ A4 失败重试与双点按钮不产生重复文件（L2，日志 + 文件列表
 
 | 行 | 不能并行的原因 | 处理 |
 |---|---|---|
-| **T3** `migrations/0042_export_job.sql` | schema 变更。迁移一旦落库，T1/T2 依赖的 `orders` 读路径与 job 表结构同时变化；两个代理各写一版迁移 = 迁移顺序不可判定。`30-split.md` 第七节把 schema 迁移列为"必须单干" | 10:40 一次做完并 commit，全员基于新基线 |
-| **T4** `src/auth/export-guard.ts` | 鉴权中间件是**全站共用**入口，改它会改变所有人的集成测试基线；且 T4 需要 T3 的 job 表字段（`created_by`） | T3 合并后串行做，10:55 完成 |
-| **T9** `src/export/index.ts` | 最终合并与发布：只有 Boss 有合并权（铁律 3 的例外条款：合并本身就是串行动作） | 15:30 起独占 |
+| **T3** `migrations/0042_export_job.sql` | schema 变更。迁移一旦落库，T1/T2 依赖的 `orders` 读路径与 job 表结构同时变化；两个代理各写一版迁移 = 迁移顺序不可判定。`30-split.md` 第七节把 schema 迁移列为"必须单干" | 开群前一次做完并 commit，全员基于新基线 |
+| **T4** `src/auth/export-guard.ts` | 鉴权中间件是**全站共用**入口，改它会改变所有人的集成测试基线；且 T4 需要 T3 的 job 表字段（`created_by`） | T3 合并后串行做，第 1 小时内完成 |
+| **T9** `src/export/index.ts` | 最终合并与发布：只有 Boss 有合并权（铁律 3 的例外条款：合并本身就是串行动作） | 第 5.5 小时起独占 |
 
-其余可并行：A 组（T1/T2）、B 组（T5/T6）、C 组（T7）。
+其余可并行：A 组（T1 / T2 / T6）、B 组（T5）。T7 由证据官直接挂 Boss，不占并行组——它的产物是证据，不是功能，塞进任何组都会变成"自己验自己"。
 
 关键路径：`T3 → T1 → T6 → A1 验收`。
 
 ## 阶段 3 · 编队 → `.swarm/ROSTER.md`
 
 ```markdown
-Boss ×1：commander / 强推理 / 20%
-  拆片、写 BIBLE、审卡、跑迁移、合并、裁决。禁止写 src/ 下业务代码。
-组长 ×2：
-| 组 | 组长 | 范围 | 对齐的接口 |
+Boss ×1：commander / 强推理 / 20%（组长的审卡开销含在这 20% 内，不单列）
+  拆片、写 BIBLE、审卡、**执行**迁移（`0042` 的 up/down 只有 Boss 能跑）、合并、裁决。禁止写 src/ 下业务代码。
+组长 ×2（两组 = 拆片表里的 A / B，不多不少）：
+| 组 | 组长 | 范围（与拆片表逐行对应） | 对齐的接口 |
 |---|---|---|---|
-| A | 后端组长 | T1 stream / T2 cursor / T3 迁移 / T4 guard | src/export/types.ts（Boss 写死） |
-| B | 前端组长 | T5 button / T6 bench / T7 prop | docs/order-fields.md |
+| A | 后端组长 | T1 stream / T2 cursor / T6 bench | src/export/types.ts（Boss 写死） |
+| B | 界面组长 | T5 button | docs/order-fields.md |
+
+串行项不并进任何组：T3 迁移归 Boss 执行，T4 guard 在 T3 合并后从 A 组借 1 人单独做，T9 合并归 Boss。
 工人 ×5：
 | 任务 | 角色卡 | 组 | 独占产物 | 预算 | 第二张卡 |
 |---|---|---|---|---|---|
 | T1 | mechanic | A | src/export/xlsx-stream.ts | 15% | T6 bench（交付后） |
-| T2 | mechanic | A | src/export/cursor-query.ts | 15% | T7 prop（交付后） |
-| T3 | mechanic | — | migrations/0042_export_job.sql | 10% | — |
-| T4 | mechanic | — | src/auth/export-guard.ts | 10% | — |
+| T2 | mechanic | A | src/export/cursor-query.ts | 15% | —（T7 归证据官） |
+| T3 | mechanic | —（只写 SQL，执行权在 Boss） | migrations/0042_export_job.sql | 10% | — |
+| T4 | mechanic | —（串行，T3 合并后从 A 组借人） | src/auth/export-guard.ts | 10% | — |
 | T5 | mechanic | B | web/export-button.tsx | 10% | — |
-特殊：
-- adversary ×1（13:00 开，专攻 INV-1 的游标边界与 INV-2 的重试），10%
-- prover ×1（不同族模型，只跑测试 / 压测 / 截图，独立台账），10%
+特殊（不占并行组，直接挂 Boss）：
+- adversary ×1（第 1 小时与工人同批开，专攻 INV-1 的游标边界与 INV-2 的重试），10%
+- prover ×1（不同族模型，只跑测试 / 压测 / 截图，独立台账，产出 T7），10%
 预算：20 + 60 + 10 + 10 = 100%
 ```
 
@@ -208,10 +211,10 @@ ACCEPT：场景 = `orders` 200,000 行（含 3,000 行 refunded）+ 本地 docke
         指标 = 端到端 p99 ≤ 10s，p50 ≤ 7s；RSS 峰值 ≤ 512MB（只报均值不算通过）
         方法 = `bench/export-200k.ts` 串行跑 30 次，冷启动后丢弃前 3 次；
                RSS 每 200ms 采样一次；进程以 `--max-old-space-size=512` 启动
-        对照 = 基线 commit 9f8e7d6（全量 CSV 版：p50 38s / 峰值 1.9GB），同机同数据
+        对照 = `<基线 commit>`（全量 CSV 版：p50 38s / 峰值 1.9GB），同机同数据
 ```
 
-### `.swarm/PROOF.md` 轮次 1（14:20 第 2 次收证）
+### `.swarm/PROOF.md` 轮次 1（第 2 次收证）
 
 ```markdown
 | 任务 | 产物 | 证据级 | 证据位置 | 原始输出已贴 | 判定 |
@@ -250,7 +253,7 @@ ACCEPT：场景 = `orders` 200,000 行（含 3,000 行 refunded）+ 本地 docke
 ### 交接信（T1-b 的工人）
 
 ```
-交接信 — T1-b / 2026-12-15 15:10
+交接信 — T1-b / 轮次 1 · 第 5 小时
 
 1. 走通的：exceljs streaming writer 的 `commit()` 节奏，1000 行一次，写盘稳定。唯一问题是它之前先把 200k 行查进数组再喂 writer。
 2. 死路：想用 `worksheet.addRows(batch)` 减少调用次数，批次调到 5 万行时 RSS 直接 1.4GB。批次上限 2000，超过就回到全量思路。
@@ -297,7 +300,7 @@ describe('INV-1 导出行数 == 快照行数，且主键集合一致', () => {
 ## 阶段 8 · 重置 → `.swarm/LEDGER.md`
 
 ```markdown
-## 轮次 1 — 2026-12-15
+## 轮次 1
 
 - 目标：xlsx 流式导出，A1–A4 全绿
 - 档位/花费：L，相对花费 高（两轮返工），每 L2 证据花费 ↑
@@ -315,6 +318,6 @@ describe('INV-1 导出行数 == 快照行数，且主键集合一致', () => {
 
 ## 如果重来一次会怎么改
 
-1. **迁移先行，前置到开群之前。** 本轮 T3 拖到 10:40 才合，T1/T2 的集成测试白跑两轮（约 40 分钟）。`0042` 只有 30 行 SQL，本来就该在 10:00–10:20 由 Boss 单独做完、commit、再放工人。规则化说法：**凡是被列为"必须串行"的任务，都排在开群之前，而不是排在开群之后当瓶颈。**
-2. **先写 bench，再写实现。** T6 是第 5 个开的，导致前三次交付全是"测试绿但没数字"，Boss 只能等。改成 T6 与 T1 同一批开，且 T1 的 DONE 里引用的就是 T6 的命令名——两个代理被迫对齐同一个入口。
-3. **性能证据不许由实现者提供。** 本次唯一一次假证据（裁剪截图）来自 T6 的实现者，而它也是被验对象。证据官独立会话、独立机器采样，成本只有 ~10%，但能省掉一整轮复验。这一条已经进 `skills/`。
+1. **迁移先行，前置到开群之前。** 本轮 T3 拖到第 1 小时才合，T1/T2 的集成测试白跑两轮（约 40 分钟）。`0042` 只有 30 行 SQL，本来就该在开群前 20 分钟内由 Boss 单独做完、commit、再放工人。规则化说法：**凡是被列为"必须串行"的任务，都排在开群之前，而不是排在开群之后当瓶颈。**
+2. **先写 bench，再写实现。** T6 是第 5 个开的，导致前三次交付全是"测试绿但没数字"，Boss 只能等。改成 T6 与 T1 同一批开（同一组、同一张卡的第二个产物），且 T1 的 DONE 里引用的就是 T6 的命令名——两个产物被迫对齐同一个入口。
+3. **性能证据不许由实现者提供。** 本轮唯一一次假证据（裁剪截图）来自 T6 的实现者，而它也是被验对象。证据官独立会话、独立机器采样，成本只有 ~10%，但能省掉一整轮复验。这一条已经进 `skills/`。

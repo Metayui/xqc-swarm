@@ -1,12 +1,14 @@
 # xqc-swarm · 蜂群
 
-**An agent skill for parallel swarm execution: terminology-level orders, one artifact per agent, evidence-graded delivery.**
-把"一次问一个问题"换成"同时开一群人，各交一个产物，只验证据"——面向游戏开发、软件工程与任何可拆解的通用重活。
+**一套让多个 AI 代理同时干活、只按证据验收的协作协议。** 把"一次问一个问题"换成"同时开一群人，各交一个产物，只验证据"——面向游戏开发、软件工程与任何可拆解的通用重活。
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Metayui/xqc-swarm)
-[![Language](https://img.shields.io/badge/文档-中文-red.svg)](https://github.com/Metayui/xqc-swarm)
-[![AI Agents](https://img.shields.io/badge/AI-Agents-6f42c1.svg)](https://github.com/Metayui/xqc-swarm)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Metayui/xqc-swarm)
+[![license](https://img.shields.io/badge/license-MIT-F5B300?style=flat-square)](./LICENSE)
+[![check](https://github.com/Metayui/xqc-swarm/actions/workflows/check.yml/badge.svg)](https://github.com/Metayui/xqc-swarm/actions/workflows/check.yml)
+[![docs](https://img.shields.io/badge/%E6%96%87%E6%A1%A3-%E4%B8%AD%E6%96%87-F5B300?style=flat-square)](./SKILL.md)
+[![agents](https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Cursor%20%C2%B7%20Copilot-2b2b2b?style=flat-square)](./adapters/INSTALL.md)
+
+![预览](./promo/preview.gif)
+
 
 ## 30 秒看懂
 
@@ -35,7 +37,7 @@ G3 原句：**PROOF 台账里无 L0，功能类 ≥L2，体验/性能类 ≥L3�
 
 1. **不设限的是成本，不是后果。** token 随便烧；删文件、动生产、发对外消息永远要人确认。
 2. **并行不是默认快。** 只有"拆完互不需要"的活才并行。耦合的活并行 = 把误解也并行了。
-3. **术语是最大的加速器。** 知道词的人拿 90% 的收益。不知道词，写三百字也会拿到废品。
+3. **术语是最大的加速器。** 知道词的人拿走大部分收益。不知道词，写三百字也会拿到废品。
 
 ## 怎么开始
 
@@ -44,11 +46,26 @@ G3 原句：**PROOF 台账里无 L0，功能类 ≥L2，体验/性能类 ≥L3�
 - 想装到自己的 agent 里 → 看 [`adapters/INSTALL.md`](./adapters/INSTALL.md)。
 - 想看完整协议 → 看 [`SKILL.md`](./SKILL.md)。
 
-把下面这句丢给 agent：
+把下面这段丢给 agent（两条路，按你的平台二选一）：
+
+**路径 A · 有多代理能力的平台**（Claude Code / Codex / Cursor 等）
 
 ```
-读 xqc-swarm/SKILL.md，按蜂群协议推进：先跑阶段 0-2，把 CAP、BIBLE、拆片表拿给我看，我确认后再开群。预算档 L。
+读 SKILL.md。只做阶段 1–2，不要开群：
+1. 写 BIBLE.md 六段，第 4 段至少 2 条可验项
+2. 给拆片表（7 列）
+3. capacity.md 里 CAP 先填「4（未实测）」，标注"压测后替换"
+先给我看这三样，我确认后再做阶段 0 的压测。
 ```
+
+**路径 B · 单会话平台**（Copilot 等）
+
+```
+读 adapters/copilot-instructions.md。跳过阶段 0–3，把 BIBLE.md 与任务卡当 checklist 用：
+每一轮只做一个任务卡，交付必须给「产物路径 / 复现命令与原始输出 / 证据级」。
+```
+
+首次建议预算档 **S**（≈1 小时、单模型、≤4 并发）；跑顺了再换 M / L / XL。
 
 之后你只需要用命令词：`扇出五份`、`压测一千`、`要证据`、`砍半`、`缩小地图`、`交接再走`。
 
@@ -66,23 +83,25 @@ G3 原句：**PROOF 台账里无 L0，功能类 ≥L2，体验/性能类 ≥L3�
 
 ```
 xqc-swarm/
-├─ SKILL.md                    主控：铁律 / 9 阶段（0–8）/ 4 门禁 / 16 命令词 / 护栏（canonical 核心）
+├─ SKILL.md                    主控：12 铁律 / 9 阶段（0–8）/ 4 门禁 / 16 命令词 / 护栏（唯一事实源）
 ├─ README.md                   本文件
-├─ QUICKSTART.md               一页速查卡：30 秒启动、8 项开群自查、五个最常见错
+├─ QUICKSTART.md               一页速查卡：两条启动路径、9 阶段表、开群前 7 项自查
 ├─ CHANGELOG.md                版本记录（Keep a Changelog 格式）
 ├─ LICENSE                     MIT
 ├─ .gitignore                  隔离运行期产物与密钥
+├─ scripts/check.py            一致性校验：计数 / 跨文件 / 引用 / 术语（CI 执行）
+├─ .github/workflows/check.yml CI
 ├─ references/
 │  ├─ 00-doctrine.md           12 条铁律的推导：哪些暴力有效，哪些是表演
 │  ├─ 10-arsenal.md            并发上限、预算档、模型分工、持久模式、远端、配置片段
-│  ├─ 20-bible.md              圣经怎么填：不变量与可验验收的写法
+│  ├─ 20-bible.md              圣经怎么填：不变量与可验的验收怎么写
 │  ├─ 30-split.md              可并行性判定表 + 三种切分范式
 │  ├─ 40-roster.md             12 张角色卡（含游戏/软件/通用）
 │  ├─ 50-spawn.md              spawn 协议、任务卡、上下文最小化
 │  ├─ 60-proof.md              证据分级、性能与体验类验收清单
-│  ├─ 70-prompts.md            12 条可复制暴力提示词
-│  ├─ 80-words.md              40+ 术语词典（游戏 / 软件 / 数据 / 通用）
-│  └─ 90-failure-modes.md      15 个翻车现场与对策
+│  ├─ 70-prompts.md            12 条可复制提示词
+│  ├─ 80-words.md              62 个术语（游戏 32 / 软件 28 / 数据 12 / 代理协作 12 / 通用 8）
+│  └─ 90-failure-modes.md      15 个翻车现场与排查决策树
 ├─ assets/
 │  ├─ BIBLE.md.tmpl            项目宪法模板（六段）
 │  ├─ WORK-BREAKDOWN.md.tmpl   拆片表模板（7 列）+ 冲突清单
@@ -90,7 +109,7 @@ xqc-swarm/
 │  ├─ PROOF.md.tmpl            证据台账模板（L1–L3 允许形式）
 │  ├─ ROSTER.md.tmpl           编队表模板（Boss / 组长 / 工人 + 预算份额）
 │  ├─ JUDGE.md.tmpl            判定 / 交接 / 归档模板
-│  ├─ LEDGER.md.tmpl           回合账本模板
+│  ├─ LEDGER.md.tmpl           回合台账模板
 │  ├─ SKILL-RULE.md.tmpl       阶段 7 固化的规则模板（触发条件 / 规则 / 反例 / 验证方式 / 来源）
 │  └─ config-snippets.md       各 agent 的并发/持久模式配置片段（含风险警告）
 ├─ adapters/
@@ -99,11 +118,20 @@ xqc-swarm/
 │  ├─ CLAUDE.md                Claude Code 版
 │  ├─ GEMINI.md                Gemini CLI 版
 │  └─ copilot-instructions.md  GitHub Copilot 版
-└─ examples/
-   ├─ README.md                两份实战的读法与锚点索引
-   ├─ 01-game-prototype.md     游戏：8 分钟一局撤离射击，CAP 12 / 11 个代理
-   └─ 02-software-export.md    软件：20 万行订单 xlsx 流式导出，CAP 10 / 10 个代理
+├─ examples/
+│  ├─ README.md                两份推演的读法与锚点索引（合成示例，非运行日志）
+│  ├─ 01-game-prototype.md     游戏：8 分钟一局撤离射击，CAP 12 / 11 个代理
+│  └─ 02-software-export.md    软件：20 万行订单 xlsx 流式导出，CAP 10 / 10 个代理
+└─ promo/
+   ├─ storyboard.md            52 秒宣传片分镜与实现说明
+   ├─ render.py                逐帧渲染（Pillow → 原始管道 → ffmpeg）
+   ├─ audio.py                 音轨合成（纯标准库）
+   ├─ preview.gif              README 动图
+   ├─ cover.png                1280×640 封面
+   └─ xqc-swarm-promo.mp4      成片（默认不入库，见下方说明）
 ```
+
+> `promo/xqc-swarm-promo.mp4` 被 `.gitignore` 排除（避免仓库体积膨胀）。需要随仓库分发时用 `git add -f promo/xqc-swarm-promo.mp4`，或挂到 Release。
 
 运行期产物都落在**你的项目**里，不进本仓库：
 
@@ -127,6 +155,23 @@ xqc-swarm/
 
 详细步骤见 `adapters/INSTALL.md`。
 
+## 它怎么验证自己
+
+这套文档的主张是"只认证据"，所以它自己也必须能被验，而不能只靠作者自述。
+
+```bash
+python scripts/check.py      # 加 -v 看每条断言
+```
+
+它断言四类东西：
+
+1. **计数**：12 条铁律 / 9 阶段（0–8）/ 4 门禁 / 16 命令词
+2. **跨文件一致**：同一组数字在四份入口文件里说法一致，且没有旧口径残留
+3. **引用完整**：文档里提到的每个 `references/`、`assets/`、`adapters/` 路径都真实存在
+4. **术语纪律**：被统一掉的旧叫法不得回流（对照表在脚本里）
+
+CI 在每次 push 与 PR 上跑同一份脚本。它不是装饰徽章——改坏一处，构建变红。
+
 ## Known limitations
 
 1. **并发上限因机器差异极大。** `CAP` 只能实测：普通工作站常见 12–20，单机跑引擎/图形实例常常只有 4–6。文档里的区间只是起点，不是建议值。
@@ -136,9 +181,12 @@ xqc-swarm/
 
 ## 来源与归属
 
-- 灵感来自 xQc（Félix Lengyel）2026 年 12 月的直播实验：用自然语言 + 多会话并行在 Roblox Studio 里做游戏（据公开片段转述，本仓库未做独立核实）。
-- 结构参考了粉丝站 **xQc AI Academy**（xqc.academy，作者 @gogainda，页面自带声明"非官方、非 xQc 授权"）整理的课程、7 条提示词与 28 个游戏术语（据该站页面，2026-12 抓取）。
-- 并行配置参考了据公开可查的表述（2026 年 12 月，X 平台）：某运行时负责人曾给出高并发子代理与持久模式的配置建议，并同时提示会显著消耗用量——据公开信息，未独立验证。另参考 Anthropic 关于 Subagents 与 Agent Teams 的官方说明。
+- 机制提炼自 2026 年 12 月一场公开的直播实验：一位主播用自然语言加多会话并行，在引擎里现做游戏，全程不读代码（据公开片段转述，本仓库未做独立核实）。
+- 术语表与部分提示词结构参考了 [xQc AI Academy](https://xqc.academy/)——粉丝站（作者 [@gogainda](https://x.com/gogainda)），页面自带"非官方、非 xQc 授权"声明（2026-12 抓取）。
+- 过程时间线参考 [Dexerto 报道](https://www.dexerto.com/twitch/xqc-is-building-a-roblox-game-with-claude-and-his-ai-workers-already-took-a-break-to-play-it-3436077)。
+- 并行配置参考了公开可查的表述（2026-12，X 平台）：某运行时负责人给出高并发子代理与持久模式的配置建议，同时提示会显著消耗用量。另参考 Anthropic 关于 Subagents 与 Agent Teams 的官方说明——协调开销随成员数上升。
 - **本 skill 与原版的关系是"提取机制、剔除表演"**：原切片里的脏话、人身攻击、无验收的功能勒索全部去掉，只保留真正起作用的四件事——术语、并行、验收、固化。原话引用一律改写为可执行条款。
+
+以上来源均为公开转述，其中的模型名、额度、并发数字随平台版本变化，不构成技术建议。可复核的只有协议本身的行为，那由 `scripts/check.py` 和 `examples/` 负责。
 
 非官方项目，与 xQc、OpenAI、Anthropic、Roblox 均无隶属关系。

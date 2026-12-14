@@ -16,7 +16,7 @@
 | **coyote time** | 跑出平台边缘后仍有几帧可以起跳 | `加入 coyote time，离地 6 帧内仍可起跳` |
 | **jump buffering / input buffering** | 提前按下的键在可行时生效 | `加入 input buffering，落地前 8 帧内按下跳跃，落地立即起跳` |
 | **hitstop / hit pause** | 命中瞬间的极短停顿，制造打击感 | `命中时加 hitstop，命中重击停 3 帧，轻击停 1 帧` |
-| **hit confirmation** | 打中没有的即时反馈 | `每次命中必须有：准星 hitmarker + 短音效 + 受击者 0.1s 抖动` |
+| **hit confirmation** | 打中之后的即时反馈（命中标记 / 音效 / 受击反应） | `每次命中必须有：准星 hitmarker + 短音效 + 受击者 0.1s 抖动` |
 | **favor the shooter** | 以射击者屏幕看到的为准判定命中 | `网络判定用 favor the shooter，不以后端时间为准` |
 | **bullet magnetism** | 子弹向准星附近目标轻微偏转 | `加入轻微 bullet magnetism，偏转角度 ≤ 1.5°` |
 | **i-frames** | 无敌帧 | `翻滚期间 0.2s 无敌帧，结束后 0.1s 内不重复触发` |

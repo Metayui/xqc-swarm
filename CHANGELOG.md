@@ -16,9 +16,15 @@
 - **8 个模板**：`BIBLE`、`WORK-BREAKDOWN`（7 列拆片表）、`TASK-CARD`、`PROOF`、`ROSTER`、`JUDGE`、`LEDGER`、`SKILL-RULE`（阶段 7 固化用：触发条件 / 规则 / 反例 / 验证方式 / 来源）。
 - **6 个平台适配**：Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI、Cline / Roo / Windsurf（通用 `AGENTS.md`），附安装路径与命令。
 - **12 条可复制提示词**：按阶段组织的现成指令，可直接粘贴使用。
+- **自校验脚本 + CI**：`scripts/check.py` 断言四类东西——计数（12/9/4/16）、跨文件口径一致、文档内所有 `references/` `assets/` `adapters/` 引用真实存在、术语旧叫法未回流；GitHub Actions 在每次 push 与 PR 上执行。这是"只认证据"这套主张对自己的最小兑现。
+- **两篇端到端推演**：`examples/` 下的游戏原型与后端导出，走完阶段 0–8，含被打回的 L0、越权改文件、假证据识别。
+- **宣传片**：`promo/` 52 秒成片、分镜、逐帧渲染脚本与音轨合成脚本，全部本地生成、无第三方素材。
 - 发布配套：`LICENSE`（MIT）、`QUICKSTART.md` 一页速查卡、`.gitignore`（隔离 `.swarm/`、`archive/` 等运行期产物，保留 `handover/` 入库）。
 
 ### Changed
+
+- `examples/` 明确标注为**合成推演示例**，不是真实运行记录：删掉具体钟点与假 commit hash，改为相对时序；读者应抄结构，不应抄数字。
+- 启动路径拆成两条互斥路径（多代理平台 / 单会话平台），修复了原"先测 CAP 才能开群、但开群前又不许测"的自锁；首次建议预算档由 L 降为 S。
 
 - 相比原始直播素材，剔除了情绪化表达与人身攻击，只保留真正起作用的四项机制：**术语、并行、验收、固化**。
 - 原文的口语命令与"功能勒索"改写为可执行条款：每处模糊要求替换为可验数字、明确禁区与完成定义。
