@@ -9,6 +9,8 @@
 
 ![预览](./promo/preview.gif)
 
+<p align="center"><a href="https://github.com/Metayui/xqc-swarm/releases/latest">▶ 完整 52 秒宣传片（1080p，带音轨）</a></p>
+
 
 ## 30 秒看懂
 
@@ -41,7 +43,7 @@ G3 原句：**PROOF 台账里无 L0，功能类 ≥L2，体验/性能类 ≥L3�
 
 ## 怎么开始
 
-- 只想马上用 → 看 [`QUICKSTART.md`](./QUICKSTART.md)，一页速查卡，不读别的文件也能照着跑。
+- 只想马上用 → 看 [`QUICKSTART.md`](./QUICKSTART.md)，一页速查卡；拿不准细节时回 `SKILL.md` 对应阶段查。
 - 想看两个完整实战 → 看 [`examples/`](./examples/)，一份游戏原型、一份软件导出，含被打回的 L0、越权改文件、假证据。
 - 想装到自己的 agent 里 → 看 [`adapters/INSTALL.md`](./adapters/INSTALL.md)。
 - 想看完整协议 → 看 [`SKILL.md`](./SKILL.md)。
@@ -128,10 +130,10 @@ xqc-swarm/
    ├─ audio.py                 音轨合成（纯标准库）
    ├─ preview.gif              README 动图
    ├─ cover.png                1280×640 封面
-   └─ xqc-swarm-promo.mp4      成片（默认不入库，见下方说明）
+   └─ xqc-swarm-promo.mp4      成片 1080p / 52s（不入库，从 Releases 下载）
 ```
 
-> `promo/xqc-swarm-promo.mp4` 被 `.gitignore` 排除（避免仓库体积膨胀）。需要随仓库分发时用 `git add -f promo/xqc-swarm-promo.mp4`，或挂到 Release。
+> 成片不进仓库（`.gitignore` 排除 `*.mp4`，避免 clone 拖体积），挂在 [Releases](https://github.com/Metayui/xqc-swarm/releases/latest) 上；README 顶部那张动图是前 4.4 秒的截取。想自己改文案重渲：`python promo/audio.py && python promo/render.py`，约 7 分钟出片。
 
 运行期产物都落在**你的项目**里，不进本仓库：
 

@@ -420,8 +420,11 @@ def s5_terminal(base, t):
     if p > 0:
         y = py + ph - 92
         line(base, (px + 56, y - 24), (px + pw - 56, y - 24), FAINT, 1, a * p)
-        draw_text(base, (px + 56, y), "✓", F_MONO, 30, PASS, a * p)
-        draw_text(base, (px + 92, y), "L3 通过 · 120fps · p99 8.1ms", F_CN_BOLD, 32, PASS, a * p)
+        # 对勾用两段线画，不依赖字体字形（Consolas/雅黑在部分机器上是豆腐块）
+        cx, cy = px + 64, y + 14
+        line(base, (cx - 10, cy - 1), (cx - 3, cy + 7), PASS, 3, a * p)
+        line(base, (cx - 3, cy + 7), (cx + 9, cy - 9), PASS, 3, a * p)
+        draw_text(base, (px + 92, y), "5 个单元 · 证据落 .swarm/proof/", F_CN_BOLD, 30, PASS, a * p)
 
 
 def s6_proof(base, t):

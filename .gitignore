@@ -48,3 +48,5 @@ node_modules/
 # 宣传片音轨可由 promo/audio.py 重新生成，不占仓库体积
 promo/bed.wav
 promo/_silent.mp4
+promo/stills/
+promo/.?

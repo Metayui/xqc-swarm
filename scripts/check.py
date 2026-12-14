@@ -5,16 +5,20 @@ xqc-swarm 一致性校验
 ====================
 
 这套文档的核心主张是"证据制验收"。所以它自己也必须能被验。
-本脚本在 CI 里跑，断言四类东西：
+本脚本在 CI 里跑，断言五类东西：
 
-  1. 计数      —— 12 条铁律 / 9 个阶段（0–8）/ 4 道门禁 / 16 个命令词
-  2. 交叉一致  —— 同一组数字在四份入口文件里说法一致，且无旧口径残留
-  3. 引用完整  —— 文档里提到的每个 references/ assets/ adapters/ 路径都真实存在
-  4. 术语纪律  —— 被统一掉的旧叫法不得回流
+  1. 文件齐全   —— 声明的每个文件真实存在
+  2. 计数       —— 12 条铁律 / 9 个阶段（0–8）/ 4 道门禁 / 16 个命令词
+  3. 交叉一致   —— 同一组数字在入口文件里说法一致，无旧口径残留
+  4. 引用与术语 —— 文档提到的 references/ assets/ adapters/ 路径存在；旧叫法未回流
+  5. 入口可用   —— 启动指令不自锁、CAP 有占位值、BIBLE 六段齐全、素材存在
+
+设计约束：任何一条"通过"都必须由条件得出，不允许无条件报喜。
+通过数本身是指标，虚高的通过数等于假证据。
 
 用法：
     python scripts/check.py            # 通过退出码 0，失败退出码 1
-    python scripts/check.py -v         # 同时打印每个通过的断言
+    python scripts/check.py -v         # 同时打印每个通过项
 """
 
 import re
@@ -24,20 +28,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 VERBOSE = "-v" in sys.argv or "--verbose" in sys.argv
 
-CANON = {
-    "laws": 12,
-    "stages": 9,
-    "gates": 4,
-    "commands": 16,
-}
+CANON = {"laws": 12, "stages": 9, "gates": 4, "commands": 16}
 
 STAGE_NAMES = ["装弹", "圣经", "拆片", "编队", "开群", "盯盘", "收尸", "固化", "重置"]
 GATES = ["G0", "G1", "G2", "G3"]
 
 ENTRY_FILES = ["SKILL.md", "QUICKSTART.md", "adapters/AGENTS.md", "README.md"]
+STARTUP_FILES = ["README.md", "QUICKSTART.md", "adapters/INSTALL.md"]
 
 REQUIRED_FILES = [
-    "README.md", "SKILL.md", "QUICKSTART.md", "LICENSE", "CHANGELOG.md", ".gitignore",
+    "README.md", "SKILL.md", "QUICKSTART.md", "LICENSE", "CHANGELOG.md",
+    ".gitignore", ".gitattributes",
     "references/00-doctrine.md", "references/10-arsenal.md", "references/20-bible.md",
     "references/30-split.md", "references/40-roster.md", "references/50-spawn.md",
     "references/60-proof.md", "references/70-prompts.md", "references/80-words.md",
@@ -48,18 +49,13 @@ REQUIRED_FILES = [
     "adapters/INSTALL.md", "adapters/AGENTS.md", "adapters/CLAUDE.md",
     "adapters/GEMINI.md", "adapters/copilot-instructions.md",
     "examples/README.md", "examples/01-game-prototype.md", "examples/02-software-export.md",
-    "promo/storyboard.md", "promo/render.py", "promo/audio.py", "scripts/check.py",
+    "promo/storyboard.md", "promo/render.py", "promo/audio.py", "promo/preview.gif",
+    "promo/cover.png", "scripts/check.py", ".github/workflows/check.yml",
 ]
 
 # 已统一掉的旧叫法 —— 回流即视为回归
-BANNED = {
-    "账本": "台账",
-    "子智能体": "子代理",
-    "工单": "任务卡",
-    "可验验收": "可验的验收",
-}
-# 只检查正文，不检查本脚本与历史记录
-BANNED_EXTRA = {"检查点": "门禁（指流程节点时）"}
+BANNED = {"账本": "台账", "子智能体": "子代理", "工单": "任务卡", "可验验收": "可验的验收"}
+BANNED_SOFT = {"检查点": "门禁（指流程节点时）"}
 
 fails = []
 passes = []
@@ -76,16 +72,25 @@ def bad(msg):
     print(f"  ✗ {msg}")
 
 
+def verdict(cond, good, bad_msg):
+    """条件成立才算通过 —— 避免无条件报喜"""
+    if cond:
+        ok(good)
+    else:
+        bad(bad_msg)
+    return bool(cond)
+
+
 def read(rel):
     p = ROOT / rel
     if not p.exists():
         bad(f"缺少文件：{rel}")
         return ""
-    return p.read_text(encoding="utf-8")
+    return p.read_text(encoding="utf-8", errors="replace")
 
 
 def section(text, start_pat, stop_pat=None, level=2):
-    """取从 start_pat 匹配行开始，到下一个同级标题（或 stop_pat）之前的内容"""
+    """取从 start_pat 匹配行之后，到 stop_pat（或下一个同级标题）之前的内容"""
     m = re.search(start_pat, text, re.M)
     if not m:
         return ""
@@ -97,125 +102,169 @@ def section(text, start_pat, stop_pat=None, level=2):
     return rest[: m2.start()] if m2 else rest
 
 
-# ---------------------------------------------------------------- 1. 文件齐全
+def table_rows(text):
+    """统计 markdown 表格里带反引号内容的行（命令词表用）"""
+    return len(re.findall(r"^\|.*?`[^`]+`", text, re.M))
+
+
+def strip_explainers(raw):
+    """剔除"旧叫法不得回流"这类说明行，避免校验自我触发"""
+    keep = []
+    for ln in raw.splitlines():
+        if any(k in ln for k in ("旧叫法", "旧口径", "BANNED", "应改为", "不得回流")):
+            continue
+        keep.append(ln)
+    return "\n".join(keep)
+
+
+# ---------------------------------------------------------------- 1
 def check_files():
-    print("[1/4] 文件齐全")
+    print("[1/5] 文件齐全")
     missing = [f for f in REQUIRED_FILES if not (ROOT / f).exists()]
     for f in missing:
         bad(f"缺少必需文件：{f}")
-    if not missing:
-        ok(f"{len(REQUIRED_FILES)} 个必需文件全部存在")
+    verdict(not missing, f"{len(REQUIRED_FILES)} 个必需文件全部存在",
+            f"{len(missing)} 个必需文件缺失")
 
 
-# ---------------------------------------------------------------- 2. 计数
+# ---------------------------------------------------------------- 2
 def check_counts():
-    print("[2/4] 计数口径")
+    print("[2/5] 计数口径")
     skill = read("SKILL.md")
+    if not skill:
+        return
 
-    laws_sec = section(skill, r"^## 铁律 12 条.*$", r"^---\s*$")
-    laws = len(re.findall(r"^\d{1,2}\.\s+\*\*", laws_sec, re.M))
-    if laws == CANON["laws"]:
-        ok(f"SKILL.md 铁律 {laws} 条")
-    else:
-        bad(f"SKILL.md 铁律应为 {CANON['laws']} 条，实得 {laws} 条")
+    laws = len(re.findall(r"^\d{1,2}\.\s+\*\*",
+                          section(skill, r"^## 铁律 12 条.*$", r"^---\s*$"), re.M))
+    verdict(laws == CANON["laws"], f"SKILL.md 铁律 {laws} 条",
+            f"SKILL.md 铁律应为 {CANON['laws']} 条，实得 {laws} 条")
 
-    cmd_sec = section(skill, r"^## 命令词表.*$", r"^---\s*$")
-    cmds = len(re.findall(r"^\|.*?`[^`]+`", cmd_sec, re.M))
-    if cmds == CANON["commands"]:
-        ok(f"SKILL.md 命令词 {cmds} 个")
-    else:
-        bad(f"SKILL.md 命令词应为 {CANON['commands']} 个，实得 {cmds} 个")
+    cmds = table_rows(section(skill, r"^## 命令词表.*$", r"^---\s*$"))
+    verdict(cmds == CANON["commands"], f"SKILL.md 命令词 {cmds} 个",
+            f"SKILL.md 命令词应为 {CANON['commands']} 个，实得 {cmds} 个")
 
-    for name in STAGE_NAMES:
-        if name not in skill:
-            bad(f"SKILL.md 缺少阶段名：{name}")
-    ok("9 个阶段名齐全")
+    miss_stage = [n for n in STAGE_NAMES if n not in skill]
+    verdict(not miss_stage, f"{CANON['stages']} 个阶段名齐全",
+            f"SKILL.md 缺少阶段名：{'、'.join(miss_stage)}")
 
-    for g in GATES:
-        if g not in skill:
-            bad(f"SKILL.md 缺少门禁：{g}")
-    ok("G0–G3 门禁齐全")
+    miss_gate = [g for g in GATES if g not in skill]
+    verdict(not miss_gate, f"{CANON['gates']} 道门禁齐全",
+            f"SKILL.md 缺少门禁：{'、'.join(miss_gate)}")
+
+    m = re.search(r"命令词表（(\d+)\s*个", skill)
+    if m:
+        verdict(int(m.group(1)) == cmds, "命令词表标题声明与实际行数一致",
+                f"命令词表标题写 {m.group(1)} 个，实际 {cmds} 行")
 
 
-# ---------------------------------------------------------------- 3. 交叉一致
+# ---------------------------------------------------------------- 3
 def check_cross():
-    print("[3/4] 跨文件一致")
+    print("[3/5] 跨文件一致")
     for rel in ENTRY_FILES:
         text = read(rel)
         if not text:
             continue
+        body = strip_explainers(text)
 
-        body = "\n".join(
-            ln for ln in text.splitlines() if not any(k in ln for k in ("旧口径", "旧叫法"))
-        )
-        if re.search(r"8\s*(个)?阶段", body):
-            bad(f"{rel} 仍在使用旧口径「8 阶段」")
-        if "9 个阶段" not in text and "9 阶段" not in text:
-            bad(f"{rel} 未标注「9 个阶段」")
+        verdict(not re.search(r"8\s*(个)?阶段", body),
+                f"{rel} 无旧口径「8 阶段」",
+                f"{rel} 仍在使用旧口径「8 阶段」")
 
-        n_cmd = len(re.findall(r"^\|.*?`[^`]+`", section(text, r"^##\s*.*命令词.*$", r"^##\s|\Z"), re.M))
-        if rel in ("QUICKSTART.md", "adapters/AGENTS.md") and n_cmd and n_cmd != CANON["commands"]:
-            bad(f"{rel} 命令词表 {n_cmd} 行，应为 {CANON['commands']}")
+        verdict(("9 个阶段" in body) or ("9 阶段" in body),
+                f"{rel} 标注了 9 个阶段",
+                f"{rel} 未标注「9 个阶段」")
 
-    # 任务卡的 FORBIDDEN 固定 5 条
+        if rel in ("QUICKSTART.md", "adapters/AGENTS.md"):
+            n_cmd = table_rows(section(text, r"^##\s*.*命令词.*$", r"^##\s|\Z"))
+            if n_cmd:
+                verdict(n_cmd == CANON["commands"],
+                        f"{rel} 命令词表 {n_cmd} 行",
+                        f"{rel} 命令词表 {n_cmd} 行，应为 {CANON['commands']}")
+
     card = read("assets/TASK-CARD.md.tmpl")
-    forb = section(card, r"^## FORBIDDEN.*$", r"^---\s*$")
-    n_forb = len(re.findall(r"^-\s+不许", forb, re.M))
-    if n_forb == 5:
-        ok("TASK-CARD 的 FORBIDDEN 为 5 条")
-    else:
-        bad(f"TASK-CARD 的 FORBIDDEN 应为 5 条，实得 {n_forb} 条")
+    n_forb = len(re.findall(r"^-\s+不许", section(card, r"^## FORBIDDEN.*$", r"^---\s*$"), re.M))
+    verdict(n_forb == 5, "TASK-CARD 的 FORBIDDEN 为 5 条",
+            f"TASK-CARD 的 FORBIDDEN 应为 5 条，实得 {n_forb} 条")
 
-    # 证据分级口径存在且一致
     proof = read("references/60-proof.md")
-    for lv in ("L0", "L1", "L2", "L3"):
-        if lv not in proof:
-            bad(f"references/60-proof.md 缺少证据级 {lv}")
-    ok("证据四级 L0–L3 齐全")
+    miss_lv = [lv for lv in ("L0", "L1", "L2", "L3") if lv not in proof]
+    verdict(not miss_lv, "证据四级 L0–L3 齐全",
+            f"references/60-proof.md 缺少证据级：{'、'.join(miss_lv)}")
 
-    # 示例必须自述为合成推演
     ex = read("examples/README.md")
-    if not re.search(r"合成|推演|不是.*真实", ex):
-        bad("examples/README.md 未声明这些是合成示例（会被读者当成真实运行记录）")
-    else:
-        ok("examples 已声明为合成示例")
+    verdict(bool(re.search(r"合成|推演|不是.*真实", ex)),
+            "examples 已声明为合成示例",
+            "examples/README.md 未声明合成示例（会被当成真实运行记录）")
 
 
-# ---------------------------------------------------------------- 4. 引用与术语
+# ---------------------------------------------------------------- 4
 def check_refs_and_terms():
-    print("[4/4] 引用完整与术语纪律")
-    md_files = [p for p in ROOT.rglob("*.md") if ".git" not in p.parts]
-    md_files += [p for p in ROOT.rglob("*.tmpl")]
+    print("[4/5] 引用完整与术语纪律")
+    files = [p for p in ROOT.rglob("*.md") if ".git" not in p.parts]
+    files += list(ROOT.rglob("*.tmpl"))
 
     pat = re.compile(r"`(references/[\w\-.]+\.md|assets/[\w\-.]+|adapters/[\w\-.]+)`")
-    checked = 0
-    for p in md_files:
+    checked, missing = 0, []
+    for p in files:
         text = p.read_text(encoding="utf-8", errors="replace")
         for ref in set(pat.findall(text)):
             checked += 1
             if not (ROOT / ref).exists():
-                bad(f"{p.relative_to(ROOT)} 引用了不存在的路径：{ref}")
-    ok(f"检查了 {checked} 处文件引用")
+                missing.append(f"{p.relative_to(ROOT)} → {ref}")
+    for m in missing:
+        bad(f"引用了不存在的路径：{m}")
+    verdict(not missing, f"{checked} 处文件引用全部有效", f"{len(missing)} 处引用失效")
 
-    for p in md_files:
+    hits = []
+    for p in files:
         rel = p.relative_to(ROOT).as_posix()
         if rel.startswith(("scripts/", "promo/")):
             continue
-        raw = p.read_text(encoding="utf-8", errors="replace")
-        # 解释「旧叫法不得回流」的句子本身会含旧叫法，排除这类说明行
-        text = "\n".join(
-            ln for ln in raw.splitlines()
-            if not any(k in ln for k in ("旧叫法", "旧口径", "BANNED", "应改为"))
-        )
+        body = strip_explainers(p.read_text(encoding="utf-8", errors="replace"))
         for word, repl in BANNED.items():
-            if word in text:
-                bad(f"{rel} 出现旧叫法「{word}」，应改为「{repl}」")
-        for word, repl in BANNED_EXTRA.items():
-            if word in text and "Agent Teams" not in text:
-                bad(f"{rel} 出现旧叫法「{word}」，应改为「{repl}」")
+            if word in body:
+                hits.append(f"{rel}：「{word}」→「{repl}」")
+        for word, repl in BANNED_SOFT.items():
+            if word in body and "Agent Teams" not in body:
+                hits.append(f"{rel}：「{word}」→「{repl}」")
+    for h in hits:
+        bad(f"旧叫法回流：{h}")
+    verdict(not hits, "术语纪律：无旧叫法回流", f"{len(hits)} 处旧叫法回流")
 
-    if not any("旧叫法" in f for f in fails):
-        ok("术语纪律：无旧叫法回流")
+
+# ---------------------------------------------------------------- 5
+def check_entry():
+    print("[5/5] 入口可用")
+    for rel in STARTUP_FILES:
+        body = strip_explainers(read(rel))
+        if not body:
+            continue
+        verdict(not re.search(r"阶段\s*0\s*[-–—]\s*2", body),
+                f"{rel} 启动指令无「阶段 0-2」自锁写法",
+                f"{rel} 仍是「阶段 0-2」自锁写法（与铁律 7 / G0 冲突）")
+        verdict("未实测" in body,
+                f"{rel} 标注了 CAP 占位值",
+                f"{rel} 未标注「CAP 先填 4（未实测）」")
+
+    qs = read("QUICKSTART.md")
+    verdict(all(k in qs for k in ("目标", "不变量", "参考", "验收", "禁止", "基线状态")),
+            "QUICKSTART 的 BIBLE 六段齐全",
+            "QUICKSTART 的 BIBLE 六段有缺项")
+    verdict("拆片表 7 列" in qs and "角色卡" in qs,
+            "QUICKSTART 给出了拆片表 7 列的列名",
+            "QUICKSTART 只说「7 列」却没给列名")
+
+    for rel in ("promo/preview.gif", "promo/cover.png"):
+        verdict((ROOT / rel).exists(), f"README 引用的 {rel} 存在", f"README 引用的 {rel} 缺失")
+
+    rb, sb = read("promo/render.py"), read("promo/storyboard.md")
+    if rb and sb:
+        m = re.search(r"^DURATION\s*=\s*([\d.]+)", rb, re.M)
+        if m:
+            dur = m.group(1).rstrip("0").rstrip(".")
+            verdict(f"{dur} 秒" in sb or f"{dur}s" in sb,
+                    f"storyboard 与 render.py 时长一致（{m.group(1)}s）",
+                    f"storyboard 未写 render.py 的时长 {m.group(1)}s")
 
 
 def main():
@@ -224,6 +273,7 @@ def main():
     check_counts()
     check_cross()
     check_refs_and_terms()
+    check_entry()
 
     print()
     if fails:
