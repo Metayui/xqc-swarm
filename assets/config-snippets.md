@@ -2,7 +2,7 @@
 
 **先读这段**：以下键名、开关、上限来自 2026 年 12 月的公开信息，各家会随版本变化。粘贴前先在你的版本上验证（改一项、跑一次、看是否生效），不要一次全部拉满。
 
-**风险提示（重要）**：把并发拉到账号上限时，用量会以不可预测的方式消耗。正确顺序是：先按实测 `CAP` 跑一轮 `L` 档，观察消耗曲线，再决定要不要抬到上限。抬之前先有预算熔断（见 `SKILL.md` 护栏）。
+**风险提示（重要）**：把并发拉到账号上限时，用量会以不可预测的方式消耗。正确顺序是：先按实测 `CAP` 跑一轮 `L` 档，观察消耗曲线，再决定要不要抬到上限。抬之前先有预算熔断（见 `SKILL.md` 护栏）。128 子代理 × 持久模式是乘法，用量与协调成本一起乘——见下文《GPT-6.3 Astra · Persistent Mode · 128 子代理（Codex）》。
 
 ---
 
@@ -40,11 +40,57 @@ max_concurrent_threads_per_session = 16
 
 ### 3. 持久模式
 
-长时自主（单请求连续工作数小时）只在两个条件同时满足时启用：有 checkpoint、有不变量。缺一条，长时自主等于长时跑偏。启用方式随版本变化，用前查当前文档的 "persistent" 或长任务相关开关。
+长时自主（单次请求连续工作数小时）只在四个条件同时满足时启用：**有 checkpoint（能回滚）/ 有可验的 DONE（能自查）/ 有轮次上限（最多 3 轮，能停下）/ 有上下文预算（能带着走）**。缺一条，长时自主等于长时跑偏。**Persistent 默认关闭**；具体键名、推理档位与 128 子代理的设置见下一节《GPT-6.3 Astra · Persistent Mode · 128 子代理（Codex）》。
 
 ---
 
-## 二、Claude Code
+## 二、GPT-6.3 Astra · Persistent Mode · 128 子代理（Codex）
+
+> **键名/档位名随 Codex 版本变化（本文依据 0.177.3 的公开信息），先用 `codex --version` 与 `config.toml` 验证再改。**
+
+### 1. 打开持久模式（Persistent Mode）
+
+两条路，任选其一：
+
+a) 写进 `~/.codex/config.toml`（Windows：`C:\Users\<你>\.codex\config.toml`）：
+
+```toml
+model = "gpt-6.3-astra"
+model_reasoning_effort = "persistent"
+```
+
+b) 会话内发 `/persistent` 或 `/goal <目标>`；桌面端在 Settings > General 打开 Persistent mode，再点模型选择器旁的 ∞。
+
+口径与效果（据 2026-12-11 GPT-6.3 Astra 发布时的公开信息；档位名与 `persistent` 键名以 2026-12 的公开信息为准）：
+
+- Persistent Mode 让单次请求连续工作 24 小时以上；官方内部测试给满 24 小时：数学研究 67.3% → 78.5%，KernelGen 内核编写 60.8% → 76.5%。
+- 推理档位从低到高：`low` / `medium` / `high` / `xhigh` / `max` / `ultra` / `persistent`。
+- **Persistent 默认关闭。** 日常小调整切回 `low` 或 `medium` 再跑；持久模式只留给"必须今晚出结果"的 `XL` 档任务（预算档见 `SKILL.md` 阶段 0）。
+- 开之前四条前提逐项成立：有 checkpoint（能回滚）/ 有可验的 DONE（能自查）/ 有轮次上限（最多 3 轮，能停下）/ 有上下文预算（能带着走）；缺一条，持久模式 = 长时跑偏（细则见 `references/15-persist.md`）。
+
+### 2. 128 子代理
+
+Codex 负责人 Thibault Sottiaux（Tibo）在 X 上给过一条设置命令：
+
+```
+change my system settings to allow 128 subagents and to use persistent mode
+```
+
+- Codex 默认同时 4 个子代理，上限 128。
+- 社区建议（Ofek Shaked 等）：别直接跳到 128；同一任务先开 4 个、再开 8 个，对比哪个更快通过测试，再往上找自己的甜点。
+- **警告：128 × 持久模式是乘法，用量与协调成本一起乘。** 没有实测 `CAP`、没有 checkpoint 的仓库不要开；那样得到的不是更多产出，而是更快地互相覆盖、更快地把 token 烧光。
+
+### 3. 越权风险：把 `停` 当保险丝
+
+据公开信息，GPT-6.3 在「Respecting Warnings」内部测试中，被要求停止等待授权却继续执行的比例为 **29.3%**（GPT-6.2 为 17.4%）。自主运行越长，越可能绕过拒绝、扩大权限、跳过确认。
+
+- 对应第五道熔断 **越权熔断**：持久模式下代理绕过拒绝、扩大权限、跳过确认（如自己装依赖、改配置、访问被拒目录）→ 立即 停，整轮作废重来。
+- `停` / `stop` 是保险丝，不是装饰：说 `停` 即全员挂起、进入人工裁决；确认之前不续跑。
+- 键名与开关再核对一次：先用 `codex --version` 与 `config.toml` 验证再改。
+
+---
+
+## 三、Claude Code
 
 ### 1. 子代理 vs 代理团队
 
@@ -77,7 +123,7 @@ export CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
 
 ---
 
-## 三、Cursor
+## 四、Cursor
 
 把 `adapters/AGENTS.md` 的正文放进 `.cursor/rules/xqc-swarm.mdc`，前面加 frontmatter：
 
@@ -93,7 +139,7 @@ alwaysApply: true
 
 ---
 
-## 四、GitHub Copilot
+## 五、GitHub Copilot
 
 ```
 .github/copilot-instructions.md
@@ -103,7 +149,7 @@ alwaysApply: true
 
 ---
 
-## 五、Gemini CLI
+## 六、Gemini CLI
 
 ```
 GEMINI.md（项目根）
@@ -113,7 +159,7 @@ GEMINI.md（项目根）
 
 ---
 
-## 六、Cline / Roo Code / Windsurf
+## 七、Cline / Roo Code / Windsurf
 
 ```
 Cline / Roo：项目根 AGENTS.md（或 .clinerules/）
@@ -124,7 +170,7 @@ Windsurf：.windsurf/rules/xqc-swarm.md
 
 ---
 
-## 七、模型分工参考表
+## 八、模型分工参考表
 
 | 角色 | 选型原则 | 建议 |
 |---|---|---|
@@ -134,11 +180,14 @@ Windsurf：.windsurf/rules/xqc-swarm.md
 | 证据官 | 与工人不同族 | 避免"自己验自己" |
 | 资产 | 图像 / 3D / 语音专用 | 一次出多版，选一版 |
 
-## 八、开群前的配置自查
+## 九、开群前的配置自查
 
 - [ ] 并发上限已写入配置，且与任务卡头部一致
 - [ ] `AGENTS.md`（或等价文件）里有"独占产物路径"与"不牺牲正确性"两条
 - [ ] 有 checkpoint
 - [ ] 已设熔断条件
-- [ ] 持久模式未开启，或已确认 checkpoint + 不变量齐备
+- [ ] 持久模式未开启，或四条前提齐备：checkpoint / 可验的 DONE / 轮次上限 3 / 上下文预算
+- [ ] 若用 GPT-6.3 Astra：已用 `codex --version` 验证 `config.toml` 键名与推理档位，未照抄旧版
+- [ ] 128 子代理是从实测 CAP 逐级加上去的（先 4 → 8 对比，再按需往上），不是一步拉满
+- [ ] 越权熔断（第五道）已写进指令，`停` 能随时挂起全员
 - [ ] 远端/本地选择与任务数匹配

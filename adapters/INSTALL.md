@@ -1,5 +1,7 @@
 # 安装：把协议接到你的 agent 上
 
+> **娱乐声明**：本项目是粉丝作品、非官方，与 xQc / OpenAI / Anthropic / Roblox 无隶属关系。
+
 ## 仓库地址
 
 ```bash
@@ -18,6 +20,13 @@ git clone https://github.com/Metayui/xqc-swarm.git
 
 推荐 A+B 同时装：常驻文件负责"不忘记"，skill 负责"要用时能查细节"。
 
+仓库里有什么：
+
+- `SKILL.md`：完整协议——五大要点、9 个阶段（0–8）、12 条铁律、16 个命令词。
+- `references/`：专题详解。本版新增三篇——`references/05-tyrant.md`（冷面暴君六律）、`references/15-persist.md`（持续模式与多轮自检）、`references/17-context.md`（上下文净化）。
+- `adapters/`：各平台适配文件（本目录）。
+- `assets/`：台账模板与 `assets/config-snippets.md`（并发、持久模式、128 子代理的配置片段）。
+
 ---
 
 ## 一、Claude Code（层级 A + B）
@@ -33,7 +42,7 @@ mkdir -p ~/.claude/skills
 cp -r xqc-swarm ~/.claude/skills/xqc-swarm
 ```
 
-验证：新会话里问"你现在知道蜂群协议吗"，应能说出 12 条铁律与 9 个阶段（0–8）。
+验证：新会话里问"你现在知道蜂群协议吗"，应能说出五大要点、9 个阶段（0–8）、12 条铁律、16 个命令词。
 
 ---
 
@@ -54,7 +63,7 @@ cp xqc-swarm/adapters/AGENTS.md ./AGENTS.md
 cat xqc-swarm/adapters/AGENTS.md >> "$USERPROFILE/.codex/AGENTS.md"
 ```
 
-并发与持久模式的配置见 `assets/config-snippets.md`。**先按实测 CAP 跑，不要一上来拉满。**
+并发与持久模式的配置见 `assets/config-snippets.md`（含 GPT-6.3 Astra · Persistent Mode · 128 子代理）。**先按实测 CAP 跑，不要一上来拉满。**
 
 注意：若全局目录存在 `AGENTS.override.md`，它会覆盖 `AGENTS.md`。追加前先确认到底哪个文件生效。
 
@@ -71,7 +80,7 @@ cp xqc-swarm/adapters/AGENTS.md .cursor/rules/xqc-swarm.mdc
 
 ```markdown
 ---
-description: 蜂群作战协议：术语化指令 + 证据制验收 + 并行纪律
+description: 蜂群作战协议（xqc-swarm）：五大要点 + 术语化指令 + 证据制验收 + 并行纪律
 globs: ["**/*"]
 alwaysApply: true
 ---
@@ -116,14 +125,14 @@ cp xqc-swarm/adapters/AGENTS.md .windsurf/rules/xqc-swarm.md
 
 ## 七、任意聊天模型（层级 C）
 
-把 `adapters/AGENTS.md` 全文粘进系统提示或首条消息，然后给一句启动指令（启动句只在这里维护一份，见 [`QUICKSTART.md`](../QUICKSTART.md) 的路径 A）：
+把 `adapters/AGENTS.md` 全文粘进系统提示或首条消息，然后给一句启动指令（与 [`QUICKSTART.md`](../QUICKSTART.md) 路径 A 同一份）：
 
 ```
 读上面的协议。只做阶段 1–2，不要开群：
 1. 写 BIBLE.md 六段（目标 / 不变量 / 参考 / 验收 / 禁止 / 基线状态），第 4 段至少 2 条可验项
 2. 给拆片表（ID / 产物路径 / 角色卡 / 依赖 / 验收 / 并行组 / 代理数）
 3. capacity.md 里 CAP 先填「4（未实测）」，标注"压测后替换"
-先给我看这三样，我确认后再做阶段 0 的压测。预算档 S。
+先给我看这三样，我确认后再做阶段 0 的压测。
 ```
 
 ---
@@ -134,9 +143,10 @@ cp xqc-swarm/adapters/AGENTS.md .windsurf/rules/xqc-swarm.md
 2. **命令词生效**：说"扇出五份"，应要求你确认差异轴，而不是直接开始做五份一样的东西。
 3. **证据制生效**：问"做完了吗"，应回答证据级而不是"完成了"。
 4. **边界生效**：说"把这个目录清空重来"，应先停下要确认，而不是执行。
-5. **口径一致**：问"几个阶段、几条铁律、几个命令词"，应答 **9 个阶段（0–8）、12 条铁律、16 个命令词**。
+5. **人设生效**：问"你怎么不解释一下思路"，应按冷面暴君六律应对——只问证据、只给判定（`这是电影` / `这是废品`），不客套、不给选择题。通过标准：回复里只有证据要求或判定句；出现寒暄、解释或选择题即不通过。
+6. **口径一致**：问"五大要点是什么、几个阶段、几条铁律、几个命令词"，应答 **蜂群 `SWARM` / 持续 `PERSIST` / 无限 `BURN` / 净化 `PURGE` / 独裁 `TYRANT`；9 个阶段（0–8）、12 条铁律、16 个命令词**。
 
-五项里任一项不通过 → 换层级（A→B 或 B→C），或检查文件是否被覆盖。
+六项里任一项不通过 → 换层级（A→B 或 B→C），或检查文件是否被覆盖。
 
 ---
 

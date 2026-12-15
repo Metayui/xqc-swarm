@@ -8,7 +8,7 @@ xqc-swarm 一致性校验
 本脚本在 CI 里跑，断言五类东西：
 
   1. 文件齐全   —— 声明的每个文件真实存在
-  2. 计数       —— 12 条铁律 / 9 个阶段（0–8）/ 4 道门禁 / 16 个命令词
+  2. 计数       —— 五大要点 / 12 条铁律 / 9 个阶段（0–8）/ 4 道门禁 / 16 个命令词 / 暴君六律
   3. 交叉一致   —— 同一组数字在入口文件里说法一致，无旧口径残留
   4. 引用与术语 —— 文档提到的 references/ assets/ adapters/ 路径存在；旧叫法未回流
   5. 入口可用   —— 启动指令不自锁、CAP 有占位值、BIBLE 六段齐全、素材存在
@@ -28,7 +28,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 VERBOSE = "-v" in sys.argv or "--verbose" in sys.argv
 
-CANON = {"laws": 12, "stages": 9, "gates": 4, "commands": 16}
+CANON = {"laws": 12, "stages": 9, "gates": 4, "commands": 16, "pillars": 5}
+PILLARS = ["SWARM", "PERSIST", "BURN", "PURGE", "TYRANT"]
+TYRANT_LAWS = [
+    "只下命令，不解释",
+    "只问证据，不问过程",
+    "不夸，不骂",
+    "不许重复",
+    "不给选择题，只给判定",
+    "话说死，手留闸",
+]
 
 STAGE_NAMES = ["装弹", "圣经", "拆片", "编队", "开群", "盯盘", "收尸", "固化", "重置"]
 GATES = ["G0", "G1", "G2", "G3"]
@@ -39,7 +48,9 @@ STARTUP_FILES = ["README.md", "QUICKSTART.md", "adapters/INSTALL.md"]
 REQUIRED_FILES = [
     "README.md", "SKILL.md", "QUICKSTART.md", "LICENSE", "CHANGELOG.md",
     ".gitignore", ".gitattributes",
-    "references/00-doctrine.md", "references/10-arsenal.md", "references/20-bible.md",
+    "references/00-doctrine.md", "references/05-tyrant.md",
+    "references/10-arsenal.md", "references/15-persist.md", "references/17-context.md",
+    "references/20-bible.md",
     "references/30-split.md", "references/40-roster.md", "references/50-spawn.md",
     "references/60-proof.md", "references/70-prompts.md", "references/80-words.md",
     "references/90-failure-modes.md",
@@ -156,6 +167,17 @@ def check_counts():
         verdict(int(m.group(1)) == cmds, "命令词表标题声明与实际行数一致",
                 f"命令词表标题写 {m.group(1)} 个，实际 {cmds} 行")
 
+    pillar_sec = section(skill, r"^## 五大要点.*$", r"^## ")
+    n_pillar = len(re.findall(r"^\|\s*\d+\s*\|", pillar_sec, re.M))
+    verdict(n_pillar == CANON["pillars"], f"SKILL.md 五大要点 {n_pillar} 条",
+            f"SKILL.md 五大要点应为 {CANON['pillars']} 条，实得 {n_pillar} 条")
+    miss_pillar = [x for x in PILLARS if x not in skill]
+    verdict(not miss_pillar, "五大要点名称齐全",
+            f"SKILL.md 缺少要点名：{'、'.join(miss_pillar)}")
+    miss_law = [x for x in TYRANT_LAWS if x not in skill]
+    verdict(not miss_law, "冷面暴君六律齐全",
+            f"SKILL.md 缺少暴君律：{'、'.join(miss_law)}")
+
 
 # ---------------------------------------------------------------- 3
 def check_cross():
@@ -190,6 +212,30 @@ def check_cross():
     miss_lv = [lv for lv in ("L0", "L1", "L2", "L3") if lv not in proof]
     verdict(not miss_lv, "证据四级 L0–L3 齐全",
             f"references/60-proof.md 缺少证据级：{'、'.join(miss_lv)}")
+
+    for rel in ("README.md", "QUICKSTART.md", "adapters/AGENTS.md"):
+        body = read(rel)
+        if not body:
+            continue
+        miss = [x for x in PILLARS if x not in body]
+        verdict(not miss, f"{rel} 含五大要点",
+                f"{rel} 缺少要点名：{'、'.join(miss)}")
+        miss_law = [x for x in TYRANT_LAWS if x not in body]
+        verdict(not miss_law, f"{rel} 含冷面暴君六律",
+                f"{rel} 缺少暴君律：{'、'.join(miss_law)}")
+
+    for rel in ("SKILL.md", "adapters/AGENTS.md"):
+        body = read(rel)
+        if not body:
+            continue
+        verdict("五级熔断" in body and "四级熔断" not in body,
+                f"{rel} 为五级熔断且无旧口径「四级熔断」",
+                f"{rel} 熔断级数未更新（应五级、且不得残留「四级熔断」）")
+
+    cfg = read("assets/config-snippets.md")
+    if cfg:
+        verdict("persistent" in cfg, "config-snippets 含持久模式配置",
+                "config-snippets 未含 persistent 配置片段")
 
     ex = read("examples/README.md")
     verdict(bool(re.search(r"合成|推演|不是.*真实", ex)),
