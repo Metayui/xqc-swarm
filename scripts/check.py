@@ -5,13 +5,16 @@ xqc-swarm 一致性校验
 ====================
 
 这套文档的核心主张是"证据制验收"。所以它自己也必须能被验。
-本脚本在 CI 里跑，断言五类东西：
+本脚本在 CI 里跑，断言六类东西：
 
   1. 文件齐全   —— 声明的每个文件真实存在
   2. 计数       —— 五大要点 / 12 条铁律 / 9 个阶段（0–8）/ 4 道门禁 / 16 个命令词 / 暴君六律
   3. 交叉一致   —— 同一组数字在入口文件里说法一致，无旧口径残留
   4. 引用与术语 —— 文档提到的 references/ assets/ adapters/ 路径存在；旧叫法未回流
   5. 入口可用   —— 启动指令不自锁、CAP 有占位值、BIBLE 六段齐全、素材存在
+  6. 入口规则   —— 入口闸 / 被骂不返工 / 一任务一会话在入口文件与 adapter 里齐全；
+                   17-context 六个污染源、05-tyrant 四条边界三种演砸、翻车现场 17、
+                   提示词 17、术语 96（分域与 README 声明对账）
 
 设计约束：任何一条"通过"都必须由条件得出，不允许无条件报喜。
 通过数本身是指标，虚高的通过数等于假证据。
@@ -28,7 +31,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 VERBOSE = "-v" in sys.argv or "--verbose" in sys.argv
 
-CANON = {"laws": 12, "stages": 9, "gates": 4, "commands": 16, "pillars": 5}
+CANON = {"laws": 12, "stages": 9, "gates": 4, "commands": 16, "pillars": 5,
+         "failures": 17, "prompts": 17, "words": 96}
 PILLARS = ["SWARM", "PERSIST", "BURN", "PURGE", "TYRANT"]
 TYRANT_LAWS = [
     "只下命令，不解释",
@@ -130,7 +134,7 @@ def strip_explainers(raw):
 
 # ---------------------------------------------------------------- 1
 def check_files():
-    print("[1/5] 文件齐全")
+    print("[1/6] 文件齐全")
     missing = [f for f in REQUIRED_FILES if not (ROOT / f).exists()]
     for f in missing:
         bad(f"缺少必需文件：{f}")
@@ -140,7 +144,7 @@ def check_files():
 
 # ---------------------------------------------------------------- 2
 def check_counts():
-    print("[2/5] 计数口径")
+    print("[2/6] 计数口径")
     skill = read("SKILL.md")
     if not skill:
         return
@@ -181,7 +185,7 @@ def check_counts():
 
 # ---------------------------------------------------------------- 3
 def check_cross():
-    print("[3/5] 跨文件一致")
+    print("[3/6] 跨文件一致")
     for rel in ENTRY_FILES:
         text = read(rel)
         if not text:
@@ -245,7 +249,7 @@ def check_cross():
 
 # ---------------------------------------------------------------- 4
 def check_refs_and_terms():
-    print("[4/5] 引用完整与术语纪律")
+    print("[4/6] 引用完整与术语纪律")
     files = [p for p in ROOT.rglob("*.md") if ".git" not in p.parts]
     files += list(ROOT.rglob("*.tmpl"))
 
@@ -280,7 +284,7 @@ def check_refs_and_terms():
 
 # ---------------------------------------------------------------- 5
 def check_entry():
-    print("[5/5] 入口可用")
+    print("[5/6] 入口可用")
     for rel in STARTUP_FILES:
         body = strip_explainers(read(rel))
         if not body:
@@ -313,6 +317,114 @@ def check_entry():
                     f"storyboard 未写 render.py 的时长 {m.group(1)}s")
 
 
+# ---------------------------------------------------------------- 6
+def check_intake():
+    """入口闸 / 被骂不返工 / 一任务一会话 —— 规则在入口文件与 adapter 里必须齐全"""
+    print("[6/6] 入口闸与多任务隔离")
+    skill = read("SKILL.md")
+    for kw, label in (("## 入口净化", "入口净化节"), ("被骂不返工", "被骂不返工"),
+                      ("## 多任务：一任务一会话", "一任务一会话节"), ("另加 2 条", "另加 2 条")):
+        verdict(kw in skill, f"SKILL.md 含「{label}」", f"SKILL.md 缺少「{label}」")
+    verdict("四条，硬规则" in skill, "SKILL.md 暴君边界为四条",
+            "SKILL.md 暴君边界未更新为四条")
+
+    for rel in ("SKILL.md", "README.md", "QUICKSTART.md", "adapters/AGENTS.md",
+                "adapters/CLAUDE.md", "adapters/GEMINI.md", "adapters/copilot-instructions.md"):
+        body = read(rel)
+        if not body:
+            continue
+        miss = [k for k in ("入口闸", "一任务一会话", "被骂不返工") if k not in body]
+        verdict(not miss, f"{rel} 含入口闸 / 一任务一会话 / 被骂不返工",
+                f"{rel} 缺少：{'、'.join(miss)}")
+
+    ctx = read("references/17-context.md")
+    verdict("## 三、六个污染源" in ctx and "五个污染源" not in ctx,
+            "17-context 为六个污染源",
+            "17-context 污染源口径未更新（应六个、不得残留「五个污染源」）")
+    verdict("## 二、入口闸" in ctx and "## 九、一任务一会话" in ctx,
+            "17-context 含 §二 入口闸与 §九 一任务一会话",
+            "17-context 缺少入口闸或一任务一会话小节")
+
+    ars = read("references/10-arsenal.md")
+    verdict("六个污染源" in ars and "五个污染源" not in ars,
+            "10-arsenal 污染源口径为六个",
+            "10-arsenal 仍写五个污染源")
+
+    ty = read("references/05-tyrant.md")
+    verdict("四条硬规则" in ty and "用户的火气不是验收信号" in ty and "## 八、三种演砸" in ty,
+            "05-tyrant 为四条边界、三种演砸",
+            "05-tyrant 边界 / 演砸口径未更新")
+
+    fm = read("references/90-failure-modes.md")
+    n_fail = len(re.findall(r"^## \d+ ·", fm, re.M))
+    verdict(n_fail == CANON["failures"] and f"{CANON['failures']} 个现场" in fm,
+            f"90-failure-modes 为 {n_fail} 个现场",
+            f"90-failure-modes 现场数应为 {CANON['failures']}，实得 {n_fail}")
+    verdict("## 16 · 用户骂了两句" in fm and "## 17 · 三个不相关的任务" in fm,
+            "90-failure-modes 含 16、17 两则新现场",
+            "90-failure-modes 缺少 16 / 17 两则新现场")
+
+    pr = read("references/70-prompts.md")
+    n_pr = len(re.findall(r"^## \d+ ·", pr, re.M))
+    verdict(n_pr == CANON["prompts"] and "## 16 · 入口闸" in pr and "## 17 · 一任务一会话" in pr,
+            f"70-prompts 为 {n_pr} 条提示词（含 16 入口闸、17 一任务一会话）",
+            f"70-prompts 提示词应为 {CANON['prompts']} 条（含 16 入口闸、17 一任务一会话），实得 {n_pr}")
+
+    wd = read("references/80-words.md")
+    counts = {}
+    for s in re.split(r"^## ", wd, flags=re.M)[1:]:
+        counts[s.splitlines()[0]] = len(re.findall(r"^\|\s*\*\*", s, re.M))
+    n_words = sum(counts.values())
+    verdict(n_words == CANON["words"], f"80-words 术语 {n_words} 条",
+            f"80-words 术语应为 {CANON['words']} 条，实得 {n_words}")
+
+    readme = read("README.md")
+    m = re.search(r"(\d+) 个术语（游戏 (\d+) / 软件 (\d+) / 数据 (\d+) / 代理协作 (\d+) / 通用 (\d+)）",
+                  readme)
+    if not m:
+        bad("README 未声明术语分域数字")
+    else:
+        def sec_count(prefix):
+            for title, n in counts.items():
+                if title.startswith(prefix):
+                    return n
+            return -1
+        declared = [int(m.group(i)) for i in range(1, 7)]
+        actual = [n_words, sec_count("一、"), sec_count("二、"), sec_count("三、"),
+                  sec_count("四、"), sec_count("五、")]
+        verdict(declared == actual, "README 术语分域数字与 80-words 实际一致",
+                f"README 术语数字 {declared} 与 80-words 实际 {actual} 不一致")
+
+    verdict(f"{CANON['prompts']} 条可复制提示词" in readme
+            and f"{CANON['failures']} 个翻车现场" in readme,
+            "README 的提示词 / 翻车现场数字与 CANON 一致",
+            "README 的提示词或翻车现场数字与 CANON 不一致")
+    verdict(f"（{CANON['prompts']} 条）" in skill and f"{CANON['failures']} 个翻车现场" in skill,
+            "SKILL.md 索引的提示词 / 翻车现场数字与 CANON 一致",
+            "SKILL.md 索引的提示词或翻车现场数字与 CANON 不一致")
+
+    inst = read("adapters/INSTALL.md")
+    verdict("入口闸生效" in inst and "多任务隔离生效" in inst and "八项里任一项" in inst,
+            "INSTALL 自检含入口闸与多任务隔离（八项）",
+            "INSTALL 自检未补入口闸 / 多任务隔离两项，或未改为八项")
+
+    entry = ("SKILL.md", "README.md", "QUICKSTART.md", "adapters/AGENTS.md",
+             "adapters/CLAUDE.md", "adapters/GEMINI.md", "adapters/copilot-instructions.md")
+    miss_exc = [rel for rel in entry if "这是废品" not in read(rel)]
+    verdict(not miss_exc, "入口文件都写明了「被骂不返工」的例外：显式判定（`这是废品` / `停`）照走流程",
+            f"以下文件缺显式判定例外（`这是废品` / `停`）：{'、'.join(miss_exc)}")
+
+    ledger = read("assets/LEDGER.md.tmpl")
+    verdict("入口闸" in ledger and "噪声" in ledger,
+            "LEDGER 模板含入口闸噪声计数栏",
+            "LEDGER 模板缺入口闸噪声计数栏（与「只在 LEDGER 记一行计数」对不上）")
+
+    verdict("用户另外交办的任务" in skill and "不是噪声" in skill
+            and "不是噪声" in ctx and "不是噪声" in readme,
+            "入口闸写明「用户交办的其它任务不是噪声」",
+            "入口闸未区分「无关闲话」与「用户交办的其它任务」（会被误丢）")
+
+
 def main():
     print(f"校验根目录：{ROOT}\n")
     check_files()
@@ -320,6 +432,7 @@ def main():
     check_cross()
     check_refs_and_terms()
     check_entry()
+    check_intake()
 
     print()
     if fails:

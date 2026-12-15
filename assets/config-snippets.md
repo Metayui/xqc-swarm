@@ -145,7 +145,7 @@ alwaysApply: true
 .github/copilot-instructions.md
 ```
 
-内容用 `adapters/copilot-instructions.md`。Copilot 不支持真正的子代理调度，所以这份适配层只保留"证据制 + 术语化 + 任务卡结构"三件事——这三件在单代理场景下仍然有效。
+内容用 `adapters/copilot-instructions.md`。Copilot 不支持真正的子代理调度，所以这份适配层只保留"证据制 + 术语化 + 任务卡结构"三件事（另含入口闸与一任务一会话的退化版：过滤用户输入；多任务时明说做不到并行，请用户分开开新对话）——这些在单代理场景下仍然有效。
 
 ---
 
