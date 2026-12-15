@@ -3,6 +3,26 @@
 本文件格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [v1.1.2] - 2026-12-15
+
+**调研先行 · 游戏评审团 · 施压模式。** 三条新规则、三条新提示词：先查一手资料再开工；游戏开发开 5 席子代理高标准批判当前工程；用户施压时提速但不降验收。
+
+### Added
+
+- **调研先行**：SKILL.md 新增「调研先行：先查资料，再下命令」；铁律 10 改为「先查资料，再用词」；「另加 2 条」→「另加 3 条」，第三条「先查资料，再开工」。`references/20-bible.md` 第 3 段「先查再写」（一手来源 + 日期 + 本地验证 + 查不到写"未找到"）；`40-roster.md` 检索组 `researcher` 扩为主动检索；BIBLE 模板加来源与调研台账。
+- **游戏评审团（5 席）**：SKILL.md 新增「游戏开发：调满子代理，高标准批判当前工程」；`references/40-roster.md` 新增派生席位（仍为 12 张角色卡）——A 新玩家与 core loop、B 手感与反馈、C 视觉与可读性、D 反例猎手、E 性能；统一 0–4 分，任一维度 ≤2 不许宣布"可玩"；条目必须 `[P0/P1/P2] + 证据 + 标准 + 最小改法`；产物 `.swarm/CRITIQUE.md`；`60-proof.md` 加评审证据行；单代理平台退化为 5 视角自检。
+- **施压模式**：SKILL.md 新增「施压模式：提速不降质」——四个加速旋钮（砍范围到竖切 / CAP 内加并发 / 缩粒度换快模型 / 收证节奏 5→1）+ 三条红线（**验收不降**、不可逆操作仍停手确认、开群前先存与收尾记账照旧）；30 秒三行回话；砍掉的进 backlog 写 `LEDGER.md`；连竖切都保不住就明说做不到。同步 `10-arsenal.md`（升档顺序、fast mode）、`30-split.md`（施压粒度）、`17-context.md`（施压 ≠ 噪声也不等于新标准）、`05-tyrant.md`（台词、绝不说、边界四、新增「演砸四：把施压演成降验收」）、LEDGER 模板加调研 / 评审 / 施压栏。
+- **提示词 17 → 20**：18 调研先行（先查资料，再开工）、19 游戏评审团（5 席子代理，高标准批判当前工程）、20 施压模式（用户催得急，提速不降质）。
+- **翻车现场 17 → 20**：18 凭记忆写 API 一跑就报不存在、19 游戏评审团变成夸夸群、20 用户一催就把验收砍了；决策树插入「资料和术语都对吗」「5 席评审团批过吗」两步，并补施压时的排查口径。
+- **术语 96 → 100**：`research-first / 调研先行`、`high-bar critique / 高标准批判`、`vertical slice / 竖切`、`crunch mode / 施压模式`（游戏 32 / 软件 28 / 数据 12 / 代理协作 18 / 通用 10）。
+- **校验新增断言（71 → 100 项）**：新增 `[7/7] 调研 / 游戏批判 / 施压模式` 整节；入口文件与四个 adapter 均含三条新规则；40-roster 仍为 12 张角色卡且含游戏评审团 5 席；INSTALL 自检 8 → 11 项；LEDGER / BIBLE 模板新栏；05-tyrant 四种演砸。
+
+### Changed
+
+- README / QUICKSTART / adapters 全量同步：三条新规则、另加 3 条、四种演砸、提示词 20、翻车现场 20、术语 100、INSTALL 十一项。
+- `adapters/INSTALL.md` 安装后自检 8 项 → 11 项（调研先行生效 / 游戏评审团生效 / 施压模式生效）。
+- README Known limitations 增补三条：调研受限于联网与来源质量；游戏评审团不保证好玩；施压模式不承诺提速倍数。
+
 ## [v1.1.1] - 2026-12-15
 
 **入口闸 + 一任务一会话。** 两处微调：用户的话进门先过筛，被骂不返工；互不相关的任务不共用一个上下文。
@@ -98,7 +118,8 @@
 - 术语表以游戏开发与 Web 后端为主，其他领域（嵌入式、数据合规、硬件）覆盖不足，需要使用者自行补充词条。
 - 协议本身不提供进程级隔离与成本硬上限，"不计成本"的实际拦截依赖宿主 agent 的权限与计费策略。
 
-[Unreleased]: https://github.com/Metayui/xqc-swarm/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/Metayui/xqc-swarm/compare/v1.1.2...HEAD
+[v1.1.2]: https://github.com/Metayui/xqc-swarm/compare/v1.1.1...v1.1.2
 [v1.1.1]: https://github.com/Metayui/xqc-swarm/compare/v1.1.0...v1.1.1
 [v1.1.0]: https://github.com/Metayui/xqc-swarm/compare/v1.0.0...v1.1.0
 [v1.0.0]: https://github.com/Metayui/xqc-swarm/releases/tag/v1.0.0

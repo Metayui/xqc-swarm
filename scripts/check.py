@@ -5,7 +5,7 @@ xqc-swarm 一致性校验
 ====================
 
 这套文档的核心主张是"证据制验收"。所以它自己也必须能被验。
-本脚本在 CI 里跑，断言六类东西：
+本脚本在 CI 里跑，断言七类东西：
 
   1. 文件齐全   —— 声明的每个文件真实存在
   2. 计数       —— 五大要点 / 12 条铁律 / 9 个阶段（0–8）/ 4 道门禁 / 16 个命令词 / 暴君六律
@@ -13,8 +13,10 @@ xqc-swarm 一致性校验
   4. 引用与术语 —— 文档提到的 references/ assets/ adapters/ 路径存在；旧叫法未回流
   5. 入口可用   —— 启动指令不自锁、CAP 有占位值、BIBLE 六段齐全、素材存在
   6. 入口规则   —— 入口闸 / 被骂不返工 / 一任务一会话在入口文件与 adapter 里齐全；
-                   17-context 六个污染源、05-tyrant 四条边界三种演砸、翻车现场 17、
-                   提示词 17、术语 96（分域与 README 声明对账）
+                   17-context 六个污染源、05-tyrant 四条边界四种演砸、翻车现场 20、
+                   提示词 20、术语 100（分域与 README 声明对账）
+  7. 三条新规则 —— 调研先行 / 游戏评审团（5 席派生）/ 施压模式在入口文件与四个 adapter 里齐全；
+                   prompts 18–20、翻车现场 18–20、40-roster 仍 12 张角色卡、模板含新栏
 
 设计约束：任何一条"通过"都必须由条件得出，不允许无条件报喜。
 通过数本身是指标，虚高的通过数等于假证据。
@@ -32,7 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VERBOSE = "-v" in sys.argv or "--verbose" in sys.argv
 
 CANON = {"laws": 12, "stages": 9, "gates": 4, "commands": 16, "pillars": 5,
-         "failures": 17, "prompts": 17, "words": 96}
+         "failures": 20, "prompts": 20, "words": 100}
 PILLARS = ["SWARM", "PERSIST", "BURN", "PURGE", "TYRANT"]
 TYRANT_LAWS = [
     "只下命令，不解释",
@@ -134,7 +136,7 @@ def strip_explainers(raw):
 
 # ---------------------------------------------------------------- 1
 def check_files():
-    print("[1/6] 文件齐全")
+    print("[1/7] 文件齐全")
     missing = [f for f in REQUIRED_FILES if not (ROOT / f).exists()]
     for f in missing:
         bad(f"缺少必需文件：{f}")
@@ -144,7 +146,7 @@ def check_files():
 
 # ---------------------------------------------------------------- 2
 def check_counts():
-    print("[2/6] 计数口径")
+    print("[2/7] 计数口径")
     skill = read("SKILL.md")
     if not skill:
         return
@@ -185,7 +187,7 @@ def check_counts():
 
 # ---------------------------------------------------------------- 3
 def check_cross():
-    print("[3/6] 跨文件一致")
+    print("[3/7] 跨文件一致")
     for rel in ENTRY_FILES:
         text = read(rel)
         if not text:
@@ -249,7 +251,7 @@ def check_cross():
 
 # ---------------------------------------------------------------- 4
 def check_refs_and_terms():
-    print("[4/6] 引用完整与术语纪律")
+    print("[4/7] 引用完整与术语纪律")
     files = [p for p in ROOT.rglob("*.md") if ".git" not in p.parts]
     files += list(ROOT.rglob("*.tmpl"))
 
@@ -284,7 +286,7 @@ def check_refs_and_terms():
 
 # ---------------------------------------------------------------- 5
 def check_entry():
-    print("[5/6] 入口可用")
+    print("[5/7] 入口可用")
     for rel in STARTUP_FILES:
         body = strip_explainers(read(rel))
         if not body:
@@ -320,10 +322,10 @@ def check_entry():
 # ---------------------------------------------------------------- 6
 def check_intake():
     """入口闸 / 被骂不返工 / 一任务一会话 —— 规则在入口文件与 adapter 里必须齐全"""
-    print("[6/6] 入口闸与多任务隔离")
+    print("[6/7] 入口闸与多任务隔离")
     skill = read("SKILL.md")
     for kw, label in (("## 入口净化", "入口净化节"), ("被骂不返工", "被骂不返工"),
-                      ("## 多任务：一任务一会话", "一任务一会话节"), ("另加 2 条", "另加 2 条")):
+                      ("## 多任务：一任务一会话", "一任务一会话节"), ("另加 3 条", "另加 3 条")):
         verdict(kw in skill, f"SKILL.md 含「{label}」", f"SKILL.md 缺少「{label}」")
     verdict("四条，硬规则" in skill, "SKILL.md 暴君边界为四条",
             "SKILL.md 暴君边界未更新为四条")
@@ -351,9 +353,9 @@ def check_intake():
             "10-arsenal 仍写五个污染源")
 
     ty = read("references/05-tyrant.md")
-    verdict("四条硬规则" in ty and "用户的火气不是验收信号" in ty and "## 八、三种演砸" in ty,
-            "05-tyrant 为四条边界、三种演砸",
-            "05-tyrant 边界 / 演砸口径未更新")
+    verdict("四条硬规则" in ty and "用户的火气不是验收信号" in ty and "## 八、四种演砸" in ty,
+            "05-tyrant 为四条边界、四种演砸",
+            "05-tyrant 边界 / 演砸口径未更新（应四条边界、四种演砸）")
 
     fm = read("references/90-failure-modes.md")
     n_fail = len(re.findall(r"^## \d+ ·", fm, re.M))
@@ -404,9 +406,10 @@ def check_intake():
             "SKILL.md 索引的提示词或翻车现场数字与 CANON 不一致")
 
     inst = read("adapters/INSTALL.md")
-    verdict("入口闸生效" in inst and "多任务隔离生效" in inst and "八项里任一项" in inst,
-            "INSTALL 自检含入口闸与多任务隔离（八项）",
-            "INSTALL 自检未补入口闸 / 多任务隔离两项，或未改为八项")
+    verdict(all(k in inst for k in ("入口闸生效", "多任务隔离生效", "调研先行生效",
+                                    "游戏评审团生效", "施压模式生效", "十一项里任一项")),
+            "INSTALL 自检含入口闸 / 多任务 / 调研 / 游戏评审 / 施压（十一项）",
+            "INSTALL 自检未补到十一项，或缺调研 / 游戏评审 / 施压自检项")
 
     entry = ("SKILL.md", "README.md", "QUICKSTART.md", "adapters/AGENTS.md",
              "adapters/CLAUDE.md", "adapters/GEMINI.md", "adapters/copilot-instructions.md")
@@ -425,6 +428,88 @@ def check_intake():
             "入口闸未区分「无关闲话」与「用户交办的其它任务」（会被误丢）")
 
 
+# ---------------------------------------------------------------- 7
+def check_new_rules():
+    """调研先行 / 游戏评审团 / 施压模式 —— 三条新规则在入口文件、提示词、编队与模板里必须齐全"""
+    print("[7/7] 调研 / 游戏批判 / 施压模式")
+    skill = read("SKILL.md")
+    for kw, label in (("## 调研先行", "调研先行节"),
+                      ("## 游戏开发：调满子代理，高标准批判当前工程", "游戏批判节"),
+                      ("## 施压模式：提速不降质", "施压模式节"),
+                      ("先查资料，再用词", "铁律 10 先查资料"),
+                      ("先查资料，再开工", "另加第 3 条"),
+                      ("## 施压模式", "施压模式节")):
+        verdict(kw in skill, f"SKILL.md 含「{label}」", f"SKILL.md 缺少「{label}」")
+    verdict("另加 2 条" not in skill, "SKILL.md 已无「另加 2 条」旧口径",
+            "SKILL.md 仍残留「另加 2 条」旧口径")
+
+    entry = ("SKILL.md", "README.md", "QUICKSTART.md", "adapters/AGENTS.md",
+             "adapters/CLAUDE.md", "adapters/GEMINI.md", "adapters/copilot-instructions.md")
+    for rel in entry:
+        body = read(rel)
+        if not body:
+            continue
+        miss = [k for k in ("调研先行", "游戏评审团", "施压模式", "验收不降") if k not in body]
+        verdict(not miss, f"{rel} 含调研先行 / 游戏评审团 / 施压模式 / 验收不降",
+                f"{rel} 缺少：{'、'.join(miss)}")
+
+    for rel in ("README.md", "QUICKSTART.md", "adapters/AGENTS.md",
+                "adapters/CLAUDE.md", "adapters/GEMINI.md"):
+        body = read(rel)
+        if not body:
+            continue
+        verdict(("另加 2 条" not in body) and ("另加两条" not in body),
+                f"{rel} 无「另加 2 条」旧口径",
+                f"{rel} 仍残留「另加 2 条 / 另加两条」旧口径")
+
+    pr = read("references/70-prompts.md")
+    ok_pr = all(k in pr for k in ("## 18 · 调研先行", "## 19 · 游戏评审团", "## 20 · 施压模式",
+                                  "二十条可复制提示词"))
+    verdict(ok_pr, "70-prompts 含第 18–20 条（调研先行 / 游戏评审团 / 施压模式）",
+            "70-prompts 缺少第 18–20 条，或标题未改为「二十条可复制提示词」")
+
+    fm = read("references/90-failure-modes.md")
+    ok_fm = all(k in fm for k in ("## 18 · 凭记忆写 API", "## 19 · 游戏评审团", "## 20 · 用户一催",
+                                  "20 个现场"))
+    verdict(ok_fm, "90-failure-modes 含 18–20 三则新现场",
+            "90-failure-modes 缺少 18 / 19 / 20 三则新现场，或标题不是 20 个现场")
+
+    roster = read("references/40-roster.md")
+    n_cards = len(re.findall(r"^### \d+\. ", roster, re.M))
+    verdict(n_cards == 12, "40-roster 仍为 12 张角色卡（游戏评审团为派生席）",
+            f"40-roster 角色卡应为 12 张，实得 {n_cards} 张")
+    verdict("## 游戏评审团（5 席" in roster and "任一维度 ≤2 分不许宣布" in roster,
+            "40-roster 含游戏评审团 5 席与评分红线",
+            "40-roster 缺少游戏评审团 5 席或评分红线")
+
+    wd = read("references/80-words.md")
+    miss_w = [k for k in ("research-first", "high-bar critique", "vertical slice", "crunch mode")
+              if k not in wd]
+    verdict(not miss_w, "80-words 含四个新术语（调研先行 / 高标准批判 / 竖切 / 施压模式）",
+            f"80-words 缺少新术语：{'、'.join(miss_w)}")
+
+    ledger = read("assets/LEDGER.md.tmpl")
+    verdict(all(k in ledger for k in ("调研", "游戏评审", "施压模式", "backlog")),
+            "LEDGER 模板含调研 / 游戏评审 / 施压与 backlog 栏",
+            "LEDGER 模板缺调研 / 游戏评审 / 施压与 backlog 栏")
+    bible = read("assets/BIBLE.md.tmpl")
+    verdict("先查再写" in bible and "research.md" in bible,
+            "BIBLE 模板第 3 段含「先查再写」与调研台账",
+            "BIBLE 模板第 3 段未补「先查再写」/ 调研台账")
+
+    ty = read("references/05-tyrant.md")
+    verdict("演砸四：把施压演成降验收" in ty and "## 八、四种演砸" in ty,
+            "05-tyrant 含「演砸四：把施压演成降验收」",
+            "05-tyrant 缺少「演砸四：把施压演成降验收」")
+    for rel in ("SKILL.md", "README.md"):
+        body = read(rel)
+        if not body:
+            continue
+        verdict("四种演砸" in body and "三种演砸" not in body,
+                f"{rel} 已同步为四种演砸且无旧口径",
+                f"{rel} 未同步四种演砸，或仍残留「三种演砸」")
+
+
 def main():
     print(f"校验根目录：{ROOT}\n")
     check_files()
@@ -433,6 +518,7 @@ def main():
     check_refs_and_terms()
     check_entry()
     check_intake()
+    check_new_rules()
 
     print()
     if fails:
